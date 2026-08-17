@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Kingpin Automat</title>
+<meta name="description" content="A fully robotic bowling house simulated in MuJoCo. Three lanes, zero humans, and a ball that hooks because of friction rather than because it was told to.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#08080a;--paper2:#0e0e11;--rule:#1e1e23;--rule2:#31313a;
+  --ink:#efeef0;--ink2:#b4b2ba;--dim:#7b7984;--faint:#54525c;
+  --neon:#ff2d6f;--cyan:#3fd8d0;--amber:#f5a524;
+  --serif:"Newsreader",Georgia,serif;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);
+  font-size:19px;line-height:1.62;font-weight:300;-webkit-font-smoothing:antialiased}
+::selection{background:var(--neon);color:#fff}
+.sheet{max-width:1120px;margin:0 auto;padding:0 40px}
+.col{max-width:660px}
+@media(max-width:740px){.sheet{padding:0 22px}body{font-size:17.5px}}
+
+nav{position:sticky;top:0;z-index:60;background:rgba(8,8,10,.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--rule);padding:20px 0}
+nav .sheet{display:flex;align-items:baseline;gap:26px}
+nav .brand{font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--neon);margin-right:auto}
+nav a{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--faint);text-decoration:none}
+nav a:hover{color:var(--ink)}
+@media(max-width:780px){nav a:not(.keep){display:none}}
+
+header{padding:96px 0 70px;border-bottom:1px solid var(--rule);position:relative;overflow:hidden}
+header::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(760px 320px at 24% -12%,rgba(255,45,111,.13),transparent 62%),
+             radial-gradient(620px 280px at 84% 4%,rgba(63,216,208,.08),transparent 60%)}
+.kicker{font-family:var(--mono);font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--cyan);margin:0 0 34px;position:relative}
+h1{font-family:var(--serif);font-weight:300;font-size:clamp(44px,8vw,92px);line-height:1.02;
+  letter-spacing:-.032em;margin:0 0 32px;position:relative}
+h1 i{font-style:italic;color:var(--ink2)}
+.standfirst{font-size:clamp(19px,2.3vw,24px);line-height:1.5;color:var(--ink2);max-width:46ch;
+  margin:0 0 44px;position:relative}
+.cta a{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;
+  text-transform:uppercase;padding:12px 22px;border:1px solid var(--rule2);color:var(--ink);
+  text-decoration:none;margin:0 10px 10px 0;transition:.2s}
+.cta a:hover{border-color:var(--neon);color:var(--neon)}
+
+section{padding:84px 0;border-bottom:1px solid var(--rule)}
+.chapno{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--faint);margin:0 0 18px}
+h2{font-family:var(--serif);font-weight:300;font-size:clamp(30px,4.4vw,46px);line-height:1.1;
+  letter-spacing:-.025em;margin:0 0 22px;max-width:20ch}
+h2 i{font-style:italic;color:var(--ink2)}
+h3{font-family:var(--sans);font-weight:500;font-size:15px;margin:44px 0 14px}
+p{margin:0 0 20px}.col p{color:var(--ink2)}
+strong{color:var(--ink);font-weight:400}em{font-style:italic}
+a.link{color:var(--cyan);text-decoration:none;border-bottom:1px solid rgba(63,216,208,.3)}
+a.link:hover{border-bottom-color:var(--cyan)}
+
+figure{margin:46px 0}
+figure img,figure video{width:100%;display:block;border:1px solid var(--rule);background:var(--paper2)}
+figcaption{font-family:var(--sans);font-size:13px;line-height:1.6;color:var(--dim);margin-top:13px;
+  max-width:62ch;padding-left:15px;border-left:1px solid var(--rule2)}
+figcaption b{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--faint);display:block;margin-bottom:5px;font-weight:500}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.duo{grid-template-columns:1fr}}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  border-top:1px solid var(--rule);margin:44px 0 0}
+.stats div{border-bottom:1px solid var(--rule);padding:26px 24px 26px 0}
+.stats b{font-family:var(--serif);font-size:44px;line-height:1;letter-spacing:-.04em;
+  font-weight:300;display:block}
+.stats span{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--dim);display:block;margin-top:12px;line-height:1.6}
+
+.pull{font-family:var(--serif);font-size:clamp(23px,3vw,32px);line-height:1.32;font-style:italic;
+  max-width:23ch;margin:58px 0;padding-left:24px;border-left:2px solid var(--neon);font-weight:300}
+.pull cite{display:block;font-family:var(--mono);font-size:11px;font-style:normal;
+  letter-spacing:.13em;text-transform:uppercase;color:var(--faint);margin-top:18px}
+
+table{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:14px;margin:30px 0}
+th{font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--faint);
+  font-weight:500;text-align:left;padding:0 20px 12px 0;border-bottom:1px solid var(--rule2)}
+td{padding:13px 20px 13px 0;border-bottom:1px solid var(--rule);color:var(--ink2)}
+td:first-child{color:var(--ink);font-family:var(--mono);font-size:12.5px}
+tr:last-child td{border-bottom:none}
+.tw{overflow-x:auto}
+
+code{font-family:var(--mono);font-size:.85em;background:var(--paper2);padding:2px 6px;
+  border:1px solid var(--rule);border-radius:3px;color:var(--ink2)}
+pre{font-family:var(--mono);font-size:13px;line-height:1.75;background:var(--paper2);
+  border:1px solid var(--rule);padding:22px 24px;overflow-x:auto;color:var(--ink2);margin:28px 0}
+pre code{background:none;border:none;padding:0}
+ul{padding-left:20px;color:var(--ink2)}li{margin-bottom:10px}li::marker{color:var(--faint)}
+footer{padding:64px 0 100px;font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;color:var(--faint)}
+footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--neon)}
+</style>
+</head>
+<body>
+
+<nav><div class="sheet">
+  <span class="brand">Kingpin Automat</span>
+  <a href="#physics">Physics</a><a href="#machines">Machines</a><a href="#run">Run</a>
+  <a class="keep" href="kare.html">1-Bit Edition</a>
+  <a class="keep" href="https://github.com/JacobEGarcia/kingpin-automat">Source ↗</a>
+</div></nav>
+
+<header><div class="sheet">
+  <p class="kicker">MuJoCo · Procedural MJCF · Contact Dynamics</p>
+  <h1>Three lanes,<br><i>zero humans.</i></h1>
+  <p class="standfirst">A fully robotic bowling house simulated end to end — gantry robots that
+     throw hook shots, pinsetters that sweep and re-spot, and a broadcast director cutting the
+     whole thing live.</p>
+  <p class="cta">
+    <a href="#physics">The physics</a>
+    <a href="kare.html">1-Bit Edition</a>
+    <a href="https://github.com/JacobEGarcia/kingpin-automat">Source</a>
+  </p>
+</div></header>
+
+<section>
+  <div class="sheet">
+    <figure style="margin-top:0">
+      <video src="media/kingpin_demo.mp4" controls autoplay loop muted playsinline poster="media/poster_house.jpg"></video>
+      <figcaption><b>Broadcast render · 720p30</b>The director picks shots by priority — pin impact
+        in slow motion beats a swing, which beats a ball chase, which beats idle machinery.</figcaption>
+    </figure>
+
+    <div class="stats">
+      <div><b>3</b><span>Lanes running<br>concurrently</span></div>
+      <div><b>~1,750</b><span>Lines of Python<br>no hand-written XML</span></div>
+      <div><b>60 ft</b><span>Regulation lane,<br>two friction zones</span></div>
+      <div><b>10</b><span>Frames scored,<br>bonus balls included</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="physics"><div class="sheet">
+  <div class="col">
+    <p class="chapno">One</p>
+    <h2>The ball hooks because of <i>friction</i></h2>
+    <p>A real bowling lane is oiled for roughly the first two thirds and dry after that. A ball
+       thrown with side rotation slides through the oil with its spin largely uncoupled from its
+       path — then bites when it reaches the dry backend and curves into the pocket.</p>
+    <p>That is the entire sport, and it is the one thing a bowling simulation must not fake.</p>
+  </div>
+
+  <div class="pull">Nothing scripts the curve.
+    <cite>The constraint the whole model is built around</cite></div>
+
+  <div class="col">
+    <p>So the lane is built as two friction zones and the solver is left to it. A throw injects
+       linear velocity from the arm swing and rev spin at the moment of release. The hook is
+       whatever the contact model does with those initial conditions — not a spline, not a lookup,
+       not a nudge applied mid-roll.</p>
+    <p>The consequence is that the throw has to be <em>tuned</em> rather than authored.
+       <code>tools/throw_lab.py</code> exists for exactly that: it launches balls directly, sweeps
+       a grid of speed, yaw, lateral offset and rev, and reports where they end up.</p>
+  </div>
+
+  <figure>
+    <img src="media/act_impact.jpg" alt="Pin impact captured in slow motion">
+    <figcaption><b>Plate 1 · Impact</b>Pins are assembled from primitive geoms with a real pin's
+      mass distribution, so they topple and scatter rather than tipping like dominoes.</figcaption>
+  </figure>
+</div></section>
+
+<section id="machines"><div class="sheet">
+  <div class="col">
+    <p class="chapno">Two</p>
+    <h2>Kinematic where it should be,<br><i>physical where it counts</i></h2>
+    <p>Every machine in the house is driven kinematically — exact choreography written into
+       <code>qpos</code> and <code>qvel</code> each control tick. The ball and the pins are pure
+       physics.</p>
+    <p>That split is deliberate. Simulating a pinsetter's linkages would be a month of work and
+       would buy nothing: nobody is impressed that a sweep bar sweeps. Simulating the ball
+       honestly is the whole point. Spend the physics budget where the interesting behaviour is.</p>
+  </div>
+
+  <figure class="duo">
+    <span><img src="media/act_swing.jpg" alt="Gantry robot mid-swing"></span>
+    <span><img src="media/act_sweep.jpg" alt="Sweep bar clearing deadwood"></span>
+  </figure>
+  <div class="col">
+    <p style="font-family:var(--sans);font-size:13px;color:var(--dim);margin-top:-30px">
+      <b style="font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);display:block;margin-bottom:5px">Plates 2 &amp; 3</b>
+      A robot at the top of its windup, and the sweep bar clearing deadwood before a re-spot.</p>
+  </div>
+
+  <div class="col">
+    <h3>The per-lane cycle</h3>
+    <p>Each lane runs an independent state machine:</p>
+    <ul>
+      <li>pick a ball off the return tray, carry it to the approach</li>
+      <li>wind up, swing, and release — velocity from the arm, rev injected at the moment of
+          release</li>
+      <li>ball physics until pit detection</li>
+      <li>under-lane return back to the tray</li>
+      <li>pinsetter cycle: sweep deadwood, then re-spot standing pins or set a fresh rack</li>
+    </ul>
+    <p>A watchdog recovers any jam. Three lanes run this concurrently and independently, which is
+       what makes the broadcast director's job non-trivial — there is always more than one thing
+       worth cutting to.</p>
+  </div>
+
+  <div class="tw"><table>
+    <tr><th>File</th><th>Role</th></tr>
+    <tr><td>alley.py</td><td>Procedural MJCF — lanes, friction zones, gutters, pit, pins, robots, pinsetters, PIL-generated textures</td></tr>
+    <tr><td>machines.py</td><td>Per-lane state machines and the jam watchdog</td></tr>
+    <tr><td>scoring.py</td><td>Ten-pin scoring including tenth-frame bonus balls</td></tr>
+    <tr><td>director.py</td><td>Priority shot selection, mocap dolly camera, scoreboard HUD</td></tr>
+    <tr><td>tools/throw_lab.py</td><td>Direct ball launcher for physics tuning</td></tr>
+  </table></div>
+</div></section>
+
+<section id="run"><div class="sheet">
+  <div class="col">
+    <p class="chapno">Three</p>
+    <h2>Run it headless</h2>
+    <p>The interesting flag is <code>--sim</code>. It runs with no renderer, plays a full game on
+       every lane, and prints the scorecard.</p>
+    <p>That is the regression check. If a state machine jams, the throw physics drift out of the
+       pocket, or scoring breaks on a tenth-frame bonus, the soak reports it without anyone
+       sitting through a video. Same discipline as a test suite, applied to a simulation.</p>
+  </div>
+
+<pre><code>pip install mujoco imageio imageio-ffmpeg pillow numpy
+
+python run.py --sim 120                              # headless soak + score report
+python run.py --video out/kingpin.mp4 --seconds 100  # broadcast render, 720p30
+python run.py --live                                 # interactive viewer
+python run.py --shot 8.1:out/impact.png:L0_deckcam   # still at a sim time, named camera</code></pre>
+
+  <div class="col">
+    <p>Cameras: <code>house</code>, <code>dolly</code>, and per lane <code>L{i}_deckcam</code>,
+       <code>L{i}_robocam</code>, <code>L{i}_lanecam</code>.</p>
+  </div>
+
+  <figure>
+    <img src="media/act_rack.jpg" alt="A fresh rack of pins being set">
+    <figcaption><b>Plate 4 · Re-spot</b>A fresh rack going down. The pinsetter distinguishes
+      between re-spotting standing pins and setting a new rack, because scoring depends on
+      it.</figcaption>
+  </figure>
+</div></section>
+
+<footer><div class="sheet">
+  Jacob E. Garcia ·
+  <a href="https://github.com/JacobEGarcia/kingpin-automat">Source</a> ·
+  <a href="kare.html">1-Bit Edition</a> ·
+  <a href="https://jacobegarcia.github.io/robotics-rl-portfolio/">Robotics RL</a> ·
+  <a href="https://jacobegarcia.github.io/robotics-simulation-portfolio/">Simulation Engineering</a>
+</div></footer>
+
+</body>
+</html>

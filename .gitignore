@@ -1,0 +1,13 @@
+# Full-resolution render output. `out/` holds a 37 MB broadcast video and
+# ~20 full-size PNGs, all reproducible with `python run.py`. The web-sized
+# derivatives that the README and site actually use live in `media/` and are
+# committed.
+out/
+
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+.DS_Store
+Thumbs.db
